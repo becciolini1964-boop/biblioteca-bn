@@ -188,3 +188,44 @@ fetch('catalogo.json', { cache: 'no-store' }).then(response => {
 });
 </script>
 </html>
+
+<style>
+.libro-in-evidenza{grid-template-columns:clamp(72px,20vw,132px) minmax(0,1fr);align-items:center;margin:1rem 0;background:#f4f7fb;padding:.8rem;border-color:#a1acc0}
+.libro-in-evidenza h2{margin:0 0 .35rem;font-size:.95rem;color:var(--rosso)}
+.libro-in-evidenza img{max-height:180px;object-fit:contain;display:block}
+.libro-in-evidenza .estratto{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+</style>
+<script>
+(async function mostraLibroInEvidenza() {
+  const catalogo = document.querySelector('#catalogo');
+  const [risposta, config] = await Promise.all([
+    fetch('catalogo.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : []),
+    fetch('evidenza.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]);
+  const libriPubblicati = Array.isArray(risposta) ? risposta.filter(libro => libro.id) : [];
+  const libro = libriPubblicati.find(voce => voce.id === config?.id) || libriPubblicati.at(-1);
+  if (!libro || !catalogo) return;
+  const riquadro = elemento('article', '');
+  riquadro.id = 'libro-in-evidenza';
+  riquadro.className = 'libro libro-in-evidenza';
+  riquadro.setAttribute('aria-labelledby', 'titolo-evidenza');
+  const testo = elemento('div', '');
+  const titolo = elemento('h2', 'In evidenza');
+  titolo.id = 'titolo-evidenza';
+  testo.append(titolo, elemento('h3', libro.titolo), elemento('p', libro.autore));
+  if (libro.libro) {
+    const estratto = elemento('p', libro.libro);
+    estratto.className = 'estratto';
+    testo.append(estratto);
+  }
+  const apri = elemento('a', 'Scopri il libro');
+  apri.href = '#scheda';
+  apri.addEventListener('click', evento => {
+    evento.preventDefault();
+    mostraScheda(libro);
+  });
+  testo.append(apri);
+  riquadro.append(creaCopertina(libro), testo);
+  catalogo.before(riquadro);
+})().catch(errore => console.warn('Libro in evidenza non disponibile', errore));
+</script>
