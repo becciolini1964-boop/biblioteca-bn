@@ -65,33 +65,9 @@ h1{font-size:clamp(1.42rem,3.8vw,2.4rem);line-height:1.13;text-wrap:balance;marg
 <p id="esito" role="status"></p><div id="libri"><article class="libro"><div class="copertina">Copertina da caricare</div><div><h3>Scoperte archeologiche non autorizzate</h3><p>Marco Pizzuti</p></div></article><article class="libro"><div class="copertina">Copertina da caricare</div><div><h3>Colpo di Stato</h3><p>Franco Fracassi e Tiziana Alterio</p></div></article><article class="libro"><div class="copertina">Copertina da caricare</div><div><h3>Controinformazione!</h3><p>Mattia Spanò</p></div></article></div>
 </section>
 <section id="scheda" hidden aria-labelledby="titolo-scheda"><h2 id="titolo-scheda"></h2><div id="dettaglio"></div></section>
-<p class="editoriale"><a href="#editor">Pubblica un libro</a> · Incolla la scheda · Carica la copertina · Verifica l’anteprima</p>
 <section id="scrittori"><h2>Sei uno scrittore?</h2><p><a href="https://forms.gle/GtQi8EWx6kQWVySw7">Apri il modulo gratuito per proporre un libro</a></p></section>
 <section id="contatti"><h2>Contatti</h2><p><a href="https://signal.me/#p/+393487105308">Contatta la redazione su Signal</a> · <a href="https://t.me/BibliotecaBeccioliniNetwork">Canale Telegram</a></p></section>
 </main>
-<section id="editor" class="editor-locale">
-<p><a href="#home">Torna alla Biblioteca</a></p>
-<h1>Redazione Biblioteca BN</h1>
-<p>Prova locale. Le bozze restano in questo browser. L’accesso riservato e la pubblicazione saranno disponibili con il servizio editoriale.</p>
-<label>Scheda Telegram<textarea id="fonte" rows="8"></textarea></label>
-<button id="estrai" type="button">Estrai i campi</button>
-<p id="esito-estrazione" role="status"></p>
-<form id="modifica">
-<label>Titolo<input name="titolo"></label>
-<label>Autore<input name="autore"></label>
-<label>Tema<input name="tema"></label>
-<label>Dati editoriali<textarea name="dati"></textarea></label>
-<label>Presentazione dell’autore<textarea name="bio"></textarea></label>
-<label>Presentazione del libro<textarea name="libro"></textarea></label>
-<label>Contatti pertinenti<textarea name="contatti"></textarea></label>
-<label>Collegamenti, uno per riga. Formato: Etichetta | URL<textarea name="link" rows="5"></textarea></label>
-<label>Copertina originale<input id="carica" type="file" accept="image/png,image/jpeg,image/webp"></label>
-<p id="stato" role="status"></p>
-<button type="submit">Verifica anteprima</button>
-<button id="salva" type="button">Salva bozza locale</button>
-</form>
-<section id="anteprima" aria-label="Anteprima"></section>
-</section>
 <script>const elementi = [
   { titolo: 'Scoperte archeologiche non autorizzate', autore: 'Marco Pizzuti' },
   { titolo: 'Colpo di Stato', autore: 'Franco Fracassi e Tiziana Alterio' },
@@ -114,8 +90,31 @@ function mostraScheda(libro) {
     elemento('p', libro.autore),
     elemento('p', 'Scheda editoriale e copertina in attesa di verifica.')
   );
+  if (libro.copertina) {
+    const detail = document.querySelector('#dettaglio');
+    detail.replaceChildren(creaCopertina(libro), elemento('p', libro.autore));
+    for (const name of ['tema', 'dati', 'bio', 'libro', 'contatti']) {
+      if (libro[name]) detail.append(elemento('p', libro[name]));
+    }
+    for (const voce of libro.link) {
+      const url = new URL(voce.url);
+      if (!['https:', 'http:'].includes(url.protocol)) continue;
+      const link = elemento('a', voce.label);
+      link.href = url.href;
+      const riga = elemento('p', '');
+      riga.append(link);
+      detail.append(riga);
+    }
+  }
   sezione.hidden = false;
   location.hash = 'scheda';
+}
+function creaCopertina(libro) {
+  const img = document.createElement('img');
+  img.src = libro.copertina;
+  img.alt = 'Copertina di ' + libro.titolo;
+  img.loading = 'lazy';
+  return img;
 }
 function aggiorna() {
   const risultati = elementi.filter(libro =>
@@ -127,6 +126,7 @@ function aggiorna() {
     card.className = 'libro';
     const copertina = elemento('div', 'Copertina da caricare');
     copertina.className = 'copertina';
+    if (libro.copertina) copertina.replaceChildren(creaCopertina(libro));
     const testo = elemento('div', '');
     const apri = elemento('a', 'Scopri il libro');
     apri.href = '#scheda';
@@ -149,191 +149,18 @@ document.querySelector('#ricerca').addEventListener('submit', evento => {
   location.hash = 'catalogo';
 });
 aggiorna();
-</script>
-<script>const form = document.querySelector('#editor #modifica');
-const fonte = document.querySelector('#editor #fonte');
-const stato = document.querySelector('#editor #stato');
-const preview = document.querySelector('#editor #anteprima');
-const chiave = 'biblioteca-bn-bozza';
-let copertina = '';
-let collegamentiIncollati = [];
-
-function urlValido(indirizzo) {
-  try {
-    return ['https:', 'http:'].includes(new URL(indirizzo).protocol);
-  } catch {
-    return false;
-  }
-}
-function linkTestuali(testo) {
-  return (testo.match(/https?:\/\/[^\s<>]+/gi) || []).map(url => url.replace(/[.,;!]+$/, ''));
-}
-fonte.addEventListener('paste', evento => {
-  const html = evento.clipboardData?.getData('text/html') || '';
-  const frammento = new DOMParser().parseFromString(html, 'text/html');
-  collegamentiIncollati = Array.from(frammento.querySelectorAll('a[href]')).map(a => ({
-    etichetta: a.textContent.trim().replace(/[|\n]/g, ' '),
-    url: a.getAttribute('href')
-  })).filter(link => urlValido(link.url));
+fetch('catalogo.json').then(response => {
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error('Catalogo non disponibile');
+  return response.json();
+}).then(libri => {
+  if (!Array.isArray(libri) || !libri.length) return;
+  elementi.splice(0, elementi.length, ...libri);
+  const temi = [...new Set(libri.map(libro => libro.tema).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
+  tema.append(...temi.map(nome => new Option(nome, nome)));
+  aggiorna();
+}).catch(() => {
+  document.querySelector('#esito').textContent = 'Impossibile aggiornare il catalogo. Riprova tra poco.';
 });
-const esitoEstrazione = document.querySelector('#esito-estrazione');
-const intestazioni = new Map([
-  ['titolo', 'titolo'], ['titolo del libro', 'titolo'],
-  ['autore', 'autore'], ['autori', 'autore'], ['autrice', 'autore'],
-  ['tema', 'tema'], ['categoria', 'tema'],
-  ['dati editoriali', 'dati'], ['dati del libro', 'dati'], ['scheda tecnica', 'dati'],
-  ['presentazione dell’autore', 'bio'], ['presentazione autore', 'bio'],
-  ['biografia dell’autore', 'bio'], ['chi è l’autore', 'bio'], ['l’autore', 'bio'],
-  ['presentazione del libro', 'libro'], ['presentazione libro', 'libro'],
-  ['sinossi', 'libro'], ['trama', 'libro'], ['il libro', 'libro'],
-  ['contatti', 'contatti'], ['contatti pertinenti', 'contatti'],
-  ['modalità di acquisto', 'link'], ['dove acquistare', 'link'], ['acquisto', 'link']
-]);
-
-function leggiIntestazione(riga) {
-  const parti = riga.match(/^([^:：]+)(?:[:：](.*))?$/);
-  if (!parti) return {};
-  const nome = parti[1].normalize('NFKC').toLowerCase()
-    .replace(/'/g, '’').replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '').trim();
-  return { campo: intestazioni.get(nome), valore: (parti[2] || '').trim().replace(/^\*{1,2}\s+/, '') };
-}
-
-document.querySelector('#editor #estrai').onclick = () => {
-  const testo = fonte.value.trim();
-  if (!testo) {
-    esitoEstrazione.textContent = 'Incolla prima il testo della scheda Telegram.';
-    return;
-  }
-  let campo;
-  const estratti = {};
-  for (const riga of testo.split(/\r?\n/)) {
-    if (/^\s*#(?!\s)/.test(riga)) continue;
-    const intestazione = leggiIntestazione(riga);
-    if (intestazione.campo) {
-      campo = intestazione.campo;
-      if (campo !== 'link') estratti[campo] = intestazione.valore;
-    } else if (campo && /^\s*[-–—•━═_─]+\s*$/.test(riga)) {
-      campo = undefined;
-    } else if (campo && campo !== 'link') {
-      estratti[campo] += '\n' + riga;
-    }
-  }
-  const compilati = Object.entries(estratti).filter(([, valore]) => valore.trim());
-  let aggiornati = 0;
-  let daRivedere = 0;
-  for (const [nome, valore] of compilati) {
-    const input = form.elements[nome];
-    if (input.value.trim() && input.value.trim() !== valore.trim()) {
-      daRivedere++;
-      continue;
-    }
-    input.value = valore.trim();
-    aggiornati++;
-  }
-  const link = new Map(collegamentiIncollati
-    .filter(voce => !voce.etichetta || testo.includes(voce.etichetta))
-    .map(voce => [voce.url, voce.etichetta || 'Collegamento']));
-  for (const url of linkTestuali(testo)) {
-    if (!link.has(url)) link.set(url, 'Collegamento');
-  }
-  const righe = new Set(form.elements.link.value.split('\n').filter(Boolean));
-  const giaPresenti = new Set([...righe].map(riga => riga.split('|').at(-1).trim()));
-  for (const [url, etichetta] of link) {
-    if (!giaPresenti.has(url)) righe.add(etichetta + ' | ' + url);
-  }
-  form.elements.link.value = [...righe].join('\n');
-  const esito = aggiornati
-    ? 'Campi riconosciuti e compilati: ' + aggiornati + '.'
-    : 'Nessun campo compilato. Per il riconoscimento automatico usa intestazioni come «Titolo:» e «Autore:».';
-  const preservati = daRivedere ? ' Campi già compilati da rivedere: ' + daRivedere + '.' : '';
-  const messaggioLink = link.size
-    ? ' Collegamenti trovati: ' + link.size + '. Confrontali con il post originale.'
-    : ' Nessun URL rilevato. Se «Acquista qui» è rimasto senza indirizzo, aggiungilo nel campo Collegamenti.';
-  esitoEstrazione.textContent = esito + preservati + messaggioLink;
-};
-function valori() {
-  return Object.fromEntries(new FormData(form));
-}
-document.querySelector('#editor #carica').onchange = async evento => {
-  const file = evento.target.files[0];
-  if (!file) return;
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2_000_000) {
-    stato.textContent = 'Scegli una copertina PNG, JPEG o WebP fino a 2 MB per la prova locale.';
-    return;
-  }
-  const lettore = new FileReader();
-  lettore.onload = () => {
-    copertina = lettore.result;
-    stato.textContent = 'Copertina caricata per l’anteprima.';
-  };
-  lettore.onerror = () => { stato.textContent = 'Impossibile leggere la copertina.'; };
-  lettore.readAsDataURL(file);
-};
-document.querySelector('#editor #salva').onclick = () => {
-  try {
-    localStorage.setItem(chiave, JSON.stringify({ campi: valori(), fonte: fonte.value, copertina }));
-    stato.textContent = 'Bozza salvata in questo browser.';
-  } catch {
-    stato.textContent = 'Salvataggio fallito. Controlla lo spazio disponibile nel browser.';
-  }
-};
-try {
-  const bozza = JSON.parse(localStorage.getItem(chiave));
-  if (bozza) {
-    for (const [nome, valore] of Object.entries(bozza.campi)) {
-      if (form.elements[nome]) form.elements[nome].value = valore;
-    }
-    fonte.value = bozza.fonte;
-    copertina = bozza.copertina;
-    stato.textContent = 'Bozza locale riaperta.';
-  }
-} catch {
-  stato.textContent = 'Impossibile riaprire la bozza salvata.';
-}
-form.onsubmit = evento => {
-  evento.preventDefault();
-  const campi = valori();
-  preview.replaceChildren();
-  for (const [tag, contenuto] of [
-    ['h2', campi.titolo || 'Anteprima della scheda'], ['p', campi.autore],
-    ['p', campi.dati], ['p', campi.bio], ['p', campi.libro], ['p', campi.contatti]
-  ]) {
-    if (!contenuto) continue;
-    const blocco = document.createElement(tag);
-    blocco.textContent = contenuto;
-    preview.append(blocco);
-  }
-  if (copertina) {
-    const img = document.createElement('img');
-    img.src = copertina;
-    img.alt = 'Copertina del libro';
-    img.style.maxWidth = 'min(220px, 100%)';
-    preview.prepend(img);
-  }
-  const righe = campi.link.split('\n').filter(riga => riga.trim());
-  let errori = 0;
-  let acquisto = false;
-  for (const riga of righe) {
-    const divisore = riga.indexOf('|');
-    const etichetta = riga.slice(0, divisore).trim();
-    const url = riga.slice(divisore + 1).trim();
-    if (divisore < 0 || !etichetta || !urlValido(url)) {
-      errori++;
-      continue;
-    }
-    acquisto ||= /acquist|amazon|rivenditor/i.test(etichetta + ' ' + url);
-    const link = document.createElement('a');
-    link.href = url;
-    link.textContent = etichetta;
-    const rigaLink = document.createElement('p');
-    rigaLink.append(link);
-    preview.append(rigaLink);
-  }
-  const avvisi = [];
-  if (!acquisto) avvisi.push('Manca un link di acquisto. Indicalo con un’etichetta come “Acquista qui”.');
-  if (errori) avvisi.push('Correggi i collegamenti con etichetta o URL non validi.');
-  if (/acquista qui/i.test(fonte.value) && !acquisto) avvisi.push('Nel testo “Acquista qui” potrebbe aver perso il suo URL durante la copia.');
-  stato.textContent = avvisi.join(' ') || 'Anteprima pronta. Confronta gli URL con quelli del post originale.';
-};
 </script>
 </html>
