@@ -229,3 +229,50 @@ fetch('catalogo.json', { cache: 'no-store' }).then(response => {
   catalogo.before(riquadro);
 })().catch(errore => console.warn('Libro in evidenza non disponibile', errore));
 </script>
+
+<style>
+.libro-in-evidenza {
+  grid-template-columns: clamp(88px, 24vw, 178px) minmax(0, 1fr);
+  gap: clamp(.8rem, 3vw, 2rem);
+  padding: clamp(.85rem, 3vw, 1.65rem);
+  border: 0;
+  border-radius: 16px;
+  background: #0b1c3e;
+  color: #fff;
+}
+.libro-in-evidenza h2 {
+  display: inline-block;
+  margin: 0 0 .6rem;
+  padding: .24rem .65rem;
+  border-radius: 4px;
+  background: var(--rosso);
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 700;
+}
+.libro-in-evidenza h3 {
+  font-size: clamp(1.15rem, 3.2vw, 2rem);
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+}
+.libro-in-evidenza p { color: #e2eaf7; }
+.libro-in-evidenza img {
+  width: auto;
+  max-width: 100%;
+  max-height: 245px;
+  justify-self: center;
+  border-radius: 5px;
+  box-shadow: 0 8px 18px #0006;
+}
+.libro-in-evidenza a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: .25rem;
+  background: #fff;
+  color: #0b1c3e;
+  font-weight: 700;
+}
+.libro-in-evidenza a:hover { background: #e2eaf7; }
+.libro-in-evidenza a:focus-visible { outline-color: #ffce75; }
+</style>
