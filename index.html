@@ -101,6 +101,7 @@ function mostraScheda(libro) {
     const etichetta = voce.label?.trim() || 'Collegamento';
     const link = elemento('a', etichetta);
     link.href = voce.url;
+    if (amazon || /acquist|rivenditor/i.test(etichetta)) link.dataset.statisticaAcquisto = libro.id || "";
     if (amazon) {
       const icona = elemento('span', '📖');
       icona.setAttribute('aria-hidden', 'true');
@@ -276,3 +277,83 @@ fetch('catalogo.json', { cache: 'no-store' }).then(response => {
 .libro-in-evidenza a:hover { background: #e2eaf7; }
 .libro-in-evidenza a:focus-visible { outline-color: #ffce75; }
 </style>
+
+<style>
+#statistiche { width:min(1120px,94%); margin:0 auto 1rem; }
+#statistiche button { font-size:.9rem; }
+#scelta-statistiche:not([hidden]) { position:fixed; z-index:50; bottom:1rem; right:1rem; left:1rem; max-width:32rem; margin-left:auto; background:white; color:#101c3b; border:1px solid #53627a; border-radius:12px; padding:1rem; box-shadow:0 6px 24px #0004; }
+#scelta-statistiche p { margin:0 0 .65rem; font-size:.9rem; }
+#scelta-statistiche button { margin:.2rem .3rem .1rem 0; }
+</style>
+<footer id="statistiche">
+  <button type="button" id="preferenze-statistiche" aria-controls="scelta-statistiche" aria-expanded="false">Preferenze statistiche</button>
+  <section id="scelta-statistiche" aria-label="Preferenze statistiche" hidden>
+    <p>Con il tuo consenso usiamo Google Analytics e i suoi cookie per misurare visite, provenienza e clic sui link d’acquisto. Puoi cambiare scelta in fondo alla pagina. <a href="https://policies.google.com/technologies/partner-sites?hl=it">Come Google tratta i dati</a></p>
+    <button type="button" id="rifiuta-statistiche">Rifiuta statistiche</button>
+    <button type="button" id="accetta-statistiche">Accetta statistiche</button>
+  </section>
+</footer>
+<script>
+(() => {
+  const id = 'G-MZWTLVRPXR';
+  const chiave = 'biblioteca-bn-statistiche';
+  const sezione = document.querySelector('#scelta-statistiche');
+  const preferenze = document.querySelector('#preferenze-statistiche');
+  const accetta = document.querySelector('#accetta-statistiche');
+  const rifiuta = document.querySelector('#rifiuta-statistiche');
+  let avviato = false;
+  let consenso;
+  try { consenso = localStorage.getItem(chiave); } catch {}
+  const pubblicita = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+  function gtag() { window.dataLayer.push(arguments); }
+  function avvia() {
+    window.dataLayer = window.dataLayer || [];
+    window['ga-disable-' + id] = false;
+    if (avviato) {
+      gtag('consent', 'update', { analytics_storage: 'granted', ...pubblicita });
+      return;
+    }
+    avviato = true;
+    gtag('consent', 'default', { analytics_storage: 'denied', ...pubblicita });
+    gtag('consent', 'update', { analytics_storage: 'granted', ...pubblicita });
+    gtag('js', new Date());
+    gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false, cookie_prefix: 'bn_biblioteca', cookie_path: '/biblioteca-bn/', cookie_domain: 'none' });
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.append(tag);
+  }
+  function apri(visibile) {
+    sezione.hidden = !visibile;
+    preferenze.setAttribute('aria-expanded', String(visibile));
+  }
+  function salva(scelta) {
+    consenso = scelta;
+    try { localStorage.setItem(chiave, scelta); } catch {}
+    if (scelta === 'si') avvia();
+    else if (avviato) {
+      window['ga-disable-' + id] = true;
+      for (const nome of ['bn_biblioteca_ga', 'bn_biblioteca_ga_MZWTLVRPXR']) {
+        document.cookie = nome + '=; Max-Age=0; Path=/biblioteca-bn/; Secure; SameSite=Lax';
+      }
+      location.reload();
+    }
+    apri(false);
+    preferenze.focus();
+  }
+  preferenze.addEventListener('click', () => {
+    apri(sezione.hidden);
+    if (!sezione.hidden) rifiuta.focus();
+  });
+  accetta.addEventListener('click', () => salva('si'));
+  rifiuta.addEventListener('click', () => salva('no'));
+  document.addEventListener('click', evento => {
+    const link = evento.target.closest('a[data-statistica-acquisto]');
+    if (consenso === 'si' && avviato && link) {
+      gtag('event', 'clic_acquisto_libro', { link_domain: link.hostname, book_id: link.dataset.statisticaAcquisto });
+    }
+  });
+  if (consenso === 'si') avvia();
+  else if (consenso !== 'no') apri(true);
+})();
+</script>
