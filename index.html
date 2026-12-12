@@ -65,17 +65,13 @@ h1{font-size:clamp(1.42rem,3.8vw,2.4rem);line-height:1.13;text-wrap:balance;marg
 <section id="catalogo">
 <h2>I libri della Biblioteca</h2>
 <label>Tema <select id="tema"><option value="">Tutti i temi</option></select></label>
-<p id="esito" role="status"></p><div id="libri"><article class="libro"><div class="copertina">Copertina da caricare</div><div><h3>Scoperte archeologiche non autorizzate</h3><p>Marco Pizzuti</p></div></article><article class="libro"><div class="copertina">Copertina da caricare</div><div><h3>Colpo di Stato</h3><p>Franco Fracassi e Tiziana Alterio</p></div></article><article class="libro"><div class="copertina">Copertina da caricare</div><div><h3>Controinformazione!</h3><p>Mattia Spanò</p></div></article></div>
+<p id="esito" role="status"></p><div id="libri"></div>
 </section>
 <section id="scheda" hidden aria-labelledby="titolo-scheda"><h2 id="titolo-scheda"></h2><div id="dettaglio"></div></section>
 <section id="scrittori"><h2>Sei uno scrittore?</h2><p><a href="https://forms.gle/GtQi8EWx6kQWVySw7">Apri il modulo gratuito per proporre un libro</a></p></section>
 <section id="contatti"><h2>Contatti</h2><p><a href="https://signal.me/#p/+393487105308">Contatta la redazione su Signal</a> · <a href="https://t.me/BibliotecaBeccioliniNetwork">Canale Telegram</a></p></section>
 </main>
-<script>const elementi = [
-  { titolo: 'Scoperte archeologiche non autorizzate', autore: 'Marco Pizzuti' },
-  { titolo: 'Colpo di Stato', autore: 'Franco Fracassi e Tiziana Alterio' },
-  { titolo: 'Controinformazione!', autore: 'Mattia Spanò' }
-];
+<script>const elementi = [];
 const cerca = document.querySelector('#query');
 const tema = document.querySelector('#tema');
 const elenco = document.querySelector('#libri');
@@ -172,13 +168,17 @@ document.querySelector('#ricerca').addEventListener('submit', evento => {
   aggiorna();
   location.hash = 'catalogo';
 });
-aggiorna();
-fetch('catalogo.json').then(response => {
-  if (response.status === 404) return [];
+const esitoCatalogo = document.querySelector('#esito');
+esitoCatalogo.textContent = 'Caricamento del catalogo…';
+fetch('catalogo.json', { cache: 'no-store' }).then(response => {
   if (!response.ok) throw new Error('Catalogo non disponibile');
   return response.json();
 }).then(libri => {
-  if (!Array.isArray(libri) || !libri.length) return;
+  if (!Array.isArray(libri)) throw new Error('Dati del catalogo non validi');
+  if (!libri.length) {
+    esitoCatalogo.textContent = 'Nessun libro pubblicato.';
+    return;
+  }
   elementi.splice(0, elementi.length, ...libri);
   const temi = [...new Set(libri.map(libro => libro.tema).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
   tema.append(...temi.map(nome => new Option(nome, nome)));
