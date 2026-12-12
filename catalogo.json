@@ -1,1 +1,31 @@
-[]
+[
+  {
+    "titolo": "OLTRE IL RESPIRO DEL LAGO",
+    "autore": "Giovanni Silvestri (Silver)",
+    "tema": "Introspezione, natura, spiritualità e riflessione esistenziale",
+    "dati": "",
+    "bio": "Giovanni Silvestri, conosciuto anche come Silver, è originario di Luino e vive a Caldè, sulle rive del Lago Maggiore.",
+    "libro": "Un viaggio interiore alla riscoperta del silenzio, della natura e del significato dell’esistenza.\n\nAttraverso una scrittura poetica e riflessiva, Giovanni Silvestri invita il lettore a riscoprire il rapporto con sé stesso e con il mondo che lo circonda.\n\nUn percorso di introspezione, contemplazione e ricerca spirituale, nel quale il rapporto con la natura diventa occasione per riflettere sulla propria interiorità.",
+    "contatti": "🖋️ SEI UNO SCRITTORE?\n\nVuoi far conoscere il tuo libro? La Biblioteca di Becciolini Network è aperta a tutti gli autori, anche a chi non è mai stato ospite delle nostre trasmissioni.\n\nL’inserimento è gratuito, previa valutazione editoriale.\n\n📝 PRESENTA IL TUO LIBRO\n\nhttps://forms.gle/GtQi8EWx6kQWVySw7\n\n📬 CONTATTA LA REDAZIONE\n\n💬 Signal:\nhttps://signal.me/#p/+393487105308\n\n📚 BIBLIOTECA DI BECCIOLINI NETWORK SU TELEGRAM\n\nhttps://t.me/BibliotecaBeccioliniNetwork",
+    "link": [
+      {
+        "label": "Collegamento",
+        "url": "https://www.amazon.it/dp/B0F4RLBBHR?tag=becciolininet-21"
+      },
+      {
+        "label": "Collegamento",
+        "url": "https://forms.gle/GtQi8EWx6kQWVySw7"
+      },
+      {
+        "label": "Collegamento",
+        "url": "https://signal.me/#p/+393487105308"
+      },
+      {
+        "label": "Collegamento",
+        "url": "https://t.me/BibliotecaBeccioliniNetwork"
+      }
+    ],
+    "id": "89bb243e316d1418f80f73be8b3c27c997072834bbd2968cd02cc23cc376c571",
+    "copertina": "copertine/89bb243e316d1418f80f73be8b3c27c997072834bbd2968cd02cc23cc376c571.jpeg"
+  }
+]
