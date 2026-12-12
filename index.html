@@ -179,7 +179,7 @@ fetch('catalogo.json', { cache: 'no-store' }).then(response => {
     esitoCatalogo.textContent = 'Nessun libro pubblicato.';
     return;
   }
-  elementi.splice(0, elementi.length, ...libri);
+  elementi.splice(0, elementi.length, ...libri.slice().reverse());
   const temi = [...new Set(libri.map(libro => libro.tema).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
   tema.append(...temi.map(nome => new Option(nome, nome)));
   aggiorna();
