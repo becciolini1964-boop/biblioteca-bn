@@ -33,7 +33,8 @@ jobs:
           const catalog = source.replaceAll("apri.href = '#scheda';", "apri.href = 'libri/' + encodeURIComponent(libro.id) + '/';");
           const openingHandlers = /\n +apri\.addEventListener\('click', evento => \{\n +evento\.preventDefault\(\);\n +mostraScheda\(libro\);\n +\}\);/g;
           if ((catalog.match(openingHandlers) || []).length !== 2) throw Error('Collegamenti del catalogo inattesi');
-          fs.writeFileSync(output + '/index.html', catalog.replace(openingHandlers, ''));
+          const verifiedCatalog = catalog.replace('<html lang="it">', '<html lang="it">\n<meta name="msvalidate.01" content="B55B2BD1C769BD339541EA6FB7EA449B" />');
+          fs.writeFileSync(output + '/index.html', verifiedCatalog.replace(openingHandlers, ''));
           for (const book of books) {
             if (!/^[a-f0-9]{64}$/.test(book.id) || ids.has(book.id) || !book.titolo || !book.autore) throw Error('Scheda priva di dati validi o duplicata');
             ids.add(book.id);
