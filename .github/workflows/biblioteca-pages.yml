@@ -1,0 +1,83 @@
+name: Biblioteca Pages
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: biblioteca-pages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Genera e verifica schede e sitemap
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const base = 'https://becciolini1964-boop.github.io/biblioteca-bn/';
+          const source = fs.readFileSync('index.html', 'utf8');
+          const books = JSON.parse(fs.readFileSync('catalogo.json', 'utf8'));
+          const output = '_site';
+          const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+          const page = book => 'libri/' + book.id + '/';
+          const style = source.match(/<style>[^]*?<\/style>/)?.[0];
+          const analytics = source.match(/<style>\s*#statistiche\s*\{[^]*$/)?.[0];
+          const discovery = source.match(/apri\.href = '#scheda';/g) || [];
+          if (!style || !analytics || discovery.length !== 2 || !Array.isArray(books)) throw Error('Struttura del sito inattesa');
+          const ids = new Set();
+          const urls = [base];
+          fs.mkdirSync(output, {recursive:true});
+          for (const name of ['copertine','catalogo.json','evidenza.json','google1819a04d83c74476.html']) fs.cpSync(name, output + '/' + name, {recursive:true});
+          const catalog = source.replaceAll("apri.href = '#scheda';", "apri.href = 'libri/' + encodeURIComponent(libro.id) + '/';");
+          const openingHandlers = /\n +apri\.addEventListener\('click', evento => \{\n +evento\.preventDefault\(\);\n +mostraScheda\(libro\);\n +\}\);/g;
+          if ((catalog.match(openingHandlers) || []).length !== 2) throw Error('Collegamenti del catalogo inattesi');
+          fs.writeFileSync(output + '/index.html', catalog.replace(openingHandlers, ''));
+          for (const book of books) {
+            if (!/^[a-f0-9]{64}$/.test(book.id) || ids.has(book.id) || !book.titolo || !book.autore) throw Error('Scheda priva di dati validi o duplicata');
+            ids.add(book.id);
+            const path = page(book);
+            const url = base + path;
+            urls.push(url);
+            const paragraphs = ['tema','dati','libro','bio','contatti'].map(key => book[key] ? '<p>' + escape(book[key]) + '</p>' : '').join('\n');
+            const cover = /^copertine\/[a-z0-9._-]+$/i.test(book.copertina || '') && fs.existsSync(book.copertina) ? '<img src="' + escape(base + book.copertina) + '" alt="Copertina di ' + escape(book.titolo) + '">' : '';
+            const links = (book.link || []).flatMap(item => {
+              let target;
+              try { target = new URL(item.url); } catch { return []; }
+              if (!['http:','https:'].includes(target.protocol)) return [];
+              const amazon = /^(?:[a-z0-9-]+\.)*amazon\.(?:it|com)$|^amzn\.to$/i.test(target.hostname);
+              const label = item.label?.trim() || (amazon ? 'Acquista su Amazon' : 'Collegamento');
+              const tracking = amazon || /acquist|rivenditor/i.test(label) ? ' data-statistica-acquisto="' + book.id + '"' : '';
+              return '<a href="' + escape(target.href) + '"' + (amazon ? ' rel="sponsored"' : '') + tracking + '>' + escape(label) + '</a>';
+            }).join('\n');
+            const heading = escape(book.titolo);
+            const title = heading + ' – ' + escape(book.autore) + ' | Biblioteca Becciolini Network';
+            const description = escape((book.libro || (book.titolo + ' di ' + book.autore)).replace(/\s+/g,' ').slice(0,160));
+            fs.mkdirSync(output + '/' + path, {recursive:true});
+            fs.writeFileSync(output + '/' + path + 'index.html', '<!doctype html>\n<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + title + '</title><meta name="description" content="' + description + '"><link rel="canonical" href="' + url + '">' + style + '</head><body><header><nav><a href="' + base + '">Biblioteca Becciolini Network</a><a href="' + base + '#catalogo">Catalogo</a></nav></header><main><article id="dettaglio"><h1>' + heading + '</h1><p>' + escape(book.autore) + '</p>' + cover + paragraphs + '<div class="acquisti-libro">' + links + '</div></article></main>' + analytics + '</body></html>');
+          }
+          fs.writeFileSync(output + '/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(url => '  <url><loc>' + escape(url) + '</loc></url>').join('\n') + '\n</urlset>\n');
+          const generated = fs.readdirSync('_site/libri');
+          if (generated.length !== books.length) throw Error('Numero di schede inatteso');
+          for (const book of books) {
+            const html = fs.readFileSync('_site/' + page(book) + 'index.html', 'utf8');
+            if (!html.includes('<h1>' + escape(book.titolo) + '</h1>') || !html.includes('rel="canonical" href="' + base + page(book))) throw Error('Scheda non valida: ' + book.id);
+          }
+          console.log(generated.length + ' schede, ' + urls.length + ' indirizzi in sitemap');
+          NODE
+          python3 -c "from xml.etree import ElementTree; ElementTree.parse('_site/sitemap.xml')"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
