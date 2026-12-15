@@ -29,6 +29,7 @@ jobs:
           const ids = new Set();
           const urls = [base];
           fs.mkdirSync(output, {recursive:true});
+          fs.writeFileSync(output + '/BingSiteAuth.xml', "<?xml version=\"1.0\"?>\n<users>\n\t<user>B55B2BD1C769BD339541EA6FB7EA449B</user>\n</users>\n");
           for (const name of ['copertine','catalogo.json','evidenza.json','google1819a04d83c74476.html']) fs.cpSync(name, output + '/' + name, {recursive:true});
           const catalog = source.replaceAll("apri.href = '#scheda';", "apri.href = 'libri/' + encodeURIComponent(libro.id) + '/';");
           const openingHandlers = /\n +apri\.addEventListener\('click', evento => \{\n +evento\.preventDefault\(\);\n +mostraScheda\(libro\);\n +\}\);/g;
